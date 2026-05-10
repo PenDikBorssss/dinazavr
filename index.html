@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Dino</title>
+
+<style>
+body {
+    margin: 0;
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+canvas {
+    background: #000;
+    border: 1px solid #333;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="gameCanvas" width="400" height="200"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let dino = {
+    x: 40,
+    y: 140,
+    w: 26,
+    h: 26,
+    vy: 0,
+    jumping: false,
+    frame: 0
+};
+
+let gravity = 0.6;
+let speed = 4;
+let obstacles = [];
+let score = 0;
+let gameOver = false;
+
+/* управление */
+document.addEventListener("keydown", e => {
+    if (e.code === "Space" || e.code === "ArrowUp") {
+        if (gameOver) {
+            restartGame();
+        } else if (!dino.jumping) {
+            dino.vy = -11;
+            dino.jumping = true;
+        }
+    }
+});
+
+function restartGame() {
+    obstacles = [];
+    score = 0;
+    speed = 4;
+    gameOver = false;
+    dino.y = 140;
+    dino.vy = 0;
+}
+
+/* спавн препятствий */
+setInterval(() => {
+    if (!gameOver) {
+        obstacles.push({ x: 420, y: 150, w: 14, h: 30 });
+    }
+}, 1400);
+
+/* рисуем динозавра */
+function drawDino() {
+    ctx.fillStyle = "white";
+
+    ctx.fillRect(dino.x, dino.y, 18, 18);
+    ctx.fillRect(dino.x + 14, dino.y - 6, 12, 12);
+
+    ctx.fillStyle = "black";
+    ctx.fillRect(dino.x + 22, dino.y - 2, 2, 2);
+
+    ctx.fillStyle = "white";
+    ctx.fillRect(dino.x - 6, dino.y + 6, 6, 4);
+
+    if (Math.floor(dino.frame / 6) % 2 === 0) {
+        ctx.fillRect(dino.x + 2, dino.y + 18, 4, 8);
+        ctx.fillRect(dino.x + 10, dino.y + 18, 4, 6);
+    } else {
+        ctx.fillRect(dino.x + 2, dino.y + 18, 4, 6);
+        ctx.fillRect(dino.x + 10, dino.y + 18, 4, 8);
+    }
+}
+
+/* основной цикл */
+function update() {
+    ctx.clearRect(0, 0, 400, 200);
+
+    ctx.fillStyle = "#888";
+    ctx.fillRect(0, 180, 400, 2);
+
+    dino.frame++;
+
+    if (!gameOver) {
+        if (dino.jumping) {
+            dino.vy += gravity;
+            dino.y += dino.vy;
+
+            if (dino.y >= 140) {
+                dino.y = 140;
+                dino.jumping = false;
+            }
+        }
+    }
+
+    drawDino();
+
+    ctx.fillStyle = "white";
+
+    for (let i = 0; i < obstacles.length; i++) {
+        let o = obstacles[i];
+
+        if (!gameOver) o.x -= speed;
+
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+
+        if (
+            !gameOver &&
+            dino.x < o.x + o.w &&
+            dino.x + dino.w > o.x &&
+            dino.y < o.y + o.h &&
+            dino.y + dino.h > o.y
+        ) {
+            gameOver = true;
+        }
+
+        if (o.x < -30) {
+            obstacles.splice(i, 1);
+            score++;
+            speed += 0.1;
+            i--;
+        }
+    }
+
+    ctx.fillStyle = "white";
+    ctx.font = "14px Arial";
+    ctx.fillText("Score: " + score, 300, 20);
+
+    if (gameOver) {
+        ctx.textAlign = "center";
+        ctx.font = "20px Arial";
+        ctx.fillText("GAME OVER", 200, 100);
+
+        ctx.font = "12px Arial";
+        ctx.fillText("Нажми пробел для рестарта", 200, 130);
+    }
+
+    requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
